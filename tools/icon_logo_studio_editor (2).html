@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Icon & Logo Studio - Multi-Layer Crop, Padding & Export</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#0b0d12',
+                            panel: '#14171f',
+                            card: '#1b1f2a',
+                            border: '#272c3a',
+                            accent: '#6366f1',
+                            accentHover: '#4f46e5',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0d12;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+
+        /* Pola papan catur (checkerboard) untuk preview area transparan */
+        .checkerboard-bg {
+            background-color: #161922;
+            background-image: 
+                linear-gradient(45deg, #212532 25%, transparent 25%), 
+                linear-gradient(-45deg, #212532 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #212532 75%), 
+                linear-gradient(-45deg, transparent 75%, #212532 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        /* Kustomisasi Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 15px;
+            width: 15px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            margin-top: -5.5px;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #818cf8;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #2c3140;
+            border-radius: 999px;
+        }
+        input[type=range]:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Custom Color Picker Input */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+            background: none;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 1px solid #374151;
+            border-radius: 0.5rem;
+        }
+
+        /* Scrollbar halus untuk panel sidebar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272c3a;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3b4256;
+        }
+
+        /* Animasi toast */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header / Navbar -->
+    <header class="h-14 border-b border-studio-border bg-studio-panel/95 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between sticky top-0 z-30">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    <path d="M2 17l10 5 10-5"/>
+                    <path d="M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-semibold tracking-tight text-white flex items-center gap-2">
+                    Icon & Logo Studio
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">MULTI-LAYER</span>
+                </h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <button id="btn-sample-header" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 transition flex items-center gap-1.5" title="Muat Contoh Logo Utama">
+                <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+                </svg>
+                <span class="hidden md:inline">Contoh Logo</span>
+            </button>
+            <button id="btn-badge-header" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10 transition flex items-center gap-1.5" title="Tambahkan Layer Badge Contoh">
+                <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span class="hidden lg:inline">+ Badge Contoh</span>
+            </button>
+            <label for="file-input" class="cursor-pointer text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow-sm shadow-indigo-600/20">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>Tambah Gambar</span>
+            </label>
+        </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- Left / Main Area: Interactive Canvas Preview -->
+        <section class="flex-1 relative flex flex-col bg-studio-bg min-h-[430px] lg:min-h-[calc(100vh-3.5rem)] select-none">
+            
+            <!-- Top Canvas Toolbar -->
+            <div class="px-3 sm:px-4 py-2 border-b border-studio-border/70 flex flex-wrap items-center justify-between gap-2 bg-studio-panel/60 z-10">
+                <div class="flex items-center gap-2 text-xs text-gray-400">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-studio-card border border-studio-border text-gray-200 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="status-dimensions">1080 × 1080 px (1:1)</span>
+                    </span>
+                    <span id="status-layer-count" class="hidden sm:inline-flex items-center px-2 py-1 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-[11px] font-medium">
+                        0 Layer
+                    </span>
+                    <span class="hidden xl:inline text-gray-500">• Klik gambar untuk memilih, seret untuk menggeser, atau Ctrl+V untuk paste</span>
+                </div>
+
+                <!-- Quick Canvas Controls -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-toggle-snap" type="button" title="Aktif/Nonaktifkan Magnet Tengah (Smart Center Guides)" class="px-2 py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-indigo-400 text-xs font-medium transition flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/>
+                        </svg>
+                        <span class="hidden sm:inline">Snap</span>
+                    </button>
+                    <button id="btn-toggle-grid" type="button" title="Tampilkan/Sembunyikan Garis Batas Padding & Seleksi" class="p-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-indigo-400 transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="18" height="18" x="3" y="3" rx="2"/>
+                            <path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+                        </svg>
+                    </button>
+                    <button id="btn-center-image" type="button" title="Pusatkan Layer Aktif (X=0, Y=0)" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-xs font-medium text-gray-300 transition flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                        </svg>
+                        <span>Pusatkan</span>
+                    </button>
+                    <button id="btn-fit-image" type="button" title="Pas Kanvas (Reset Skala, Posisi & Rotasi Layer Aktif)" class="px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-xs font-medium text-gray-300 transition flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                        </svg>
+                        <span>Pas Kanvas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canvas Viewport Container -->
+            <div id="canvas-container" class="flex-1 relative flex items-center justify-center p-4 sm:p-8 overflow-hidden">
+                
+                <!-- Empty State / Drag & Drop Zone (Muncul saat belum ada layer) -->
+                <div id="dropzone-empty" class="w-full max-w-md rounded-2xl border-2 border-dashed border-gray-700 hover:border-indigo-500 bg-studio-panel/70 hover:bg-studio-panel transition-all p-7 text-center flex flex-col items-center justify-center gap-4 cursor-pointer group">
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
+                        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                            <circle cx="9" cy="9" r="2"/>
+                            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                        </svg>
+                    </div>
+                    <div class="space-y-1.5">
+                        <h2 class="text-base font-semibold text-white">Upload Icon, Logo, atau Multi-Gambar</h2>
+                        <p class="text-xs text-gray-400 leading-relaxed max-w-xs mx-auto">
+                            Seret & lepas beberapa file sekaligus ke sini, tempel dengan <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-gray-200 font-mono text-[10px]">Ctrl+V</kbd>, atau pilih file dari perangkat.
+                        </p>
+                        <p class="text-[11px] text-gray-500 pt-1">Mendukung PNG, JPG, SVG, WebP (Multi-Layer)</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+                        <label for="file-input" class="cursor-pointer px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 transition">
+                            Pilih Gambar
+                        </label>
+                        <button id="btn-sample-empty" type="button" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 text-xs font-medium transition">
+                            Contoh Logo
+                        </button>
+                        <button id="btn-sample-multi-empty" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/25 text-xs font-medium transition">
+                            Contoh 2 Layer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Preview Stage (Muncul setelah minimal 1 layer dimuat) -->
+                <div id="editor-stage" class="hidden relative flex items-center justify-center w-full h-full">
+                    <div id="canvas-frame-wrapper" class="relative rounded-xl overflow-hidden shadow-2xl shadow-black/80 ring-1 ring-white/15 checkerboard-bg transition-all duration-150">
+                        <canvas id="preview-canvas" class="block cursor-grab active:cursor-grabbing touch-none"></canvas>
+                    </div>
+                </div>
+
+                <!-- Drag Overlay saat menyeret file ke jendela -->
+                <div id="drag-overlay" class="hidden absolute inset-3 rounded-2xl bg-indigo-950/85 backdrop-blur-sm border-2 border-dashed border-indigo-400 z-40 flex flex-col items-center justify-center gap-2 pointer-events-none">
+                    <svg class="w-12 h-12 text-indigo-300 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" x2="12" y1="3" y2="15"/>
+                    </svg>
+                    <p class="text-base font-semibold text-white">Lepaskan file untuk menambahkan sebagai layer baru</p>
+                </div>
+            </div>
+
+            <!-- Bottom Quick Zoom Bar (Untuk Layer Aktif) -->
+            <div id="bottom-zoom-bar" class="hidden px-4 py-2.5 border-t border-studio-border/70 bg-studio-panel/80 backdrop-blur-sm flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <span id="active-layer-indicator" class="text-[11px] font-medium text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-1 rounded-md truncate max-w-[160px]">
+                    Layer 1
+                </span>
+                <div class="flex items-center gap-2">
+                    <button id="btn-zoom-out" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition" title="Perkecil Skala Layer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/>
+                        </svg>
+                    </button>
+                    <div class="flex items-center gap-2.5 w-36 sm:w-52">
+                        <input id="slider-zoom" type="range" min="0.1" max="4" step="0.01" value="1" class="w-full">
+                    </div>
+                    <button id="btn-zoom-in" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition" title="Perbesar Skala Layer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>
+                        </svg>
+                    </button>
+                    <div class="flex items-center bg-studio-card border border-studio-border rounded-lg px-2 py-1">
+                        <input id="input-zoom-pct" type="number" min="10" max="400" value="100" class="w-11 bg-transparent text-xs font-mono text-white text-right focus:outline-none">
+                        <span class="text-xs font-mono text-gray-400 ml-0.5">%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Control Panel -->
+        <aside class="w-full lg:w-[390px] xl:w-[420px] border-t lg:border-t-0 lg:border-l border-studio-border bg-studio-panel flex flex-col lg:h-[calc(100vh-3.5rem)] overflow-y-auto">
+            
+            <!-- Hidden Multi-File Input -->
+            <input type="file" id="file-input" multiple accept="image/*" class="hidden">
+
+            <div class="p-4 sm:p-5 space-y-5 flex-1">
+                
+                <!-- 1. PANEL DAFTAR LAYER (MULTI-GAMBAR) -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+                            </svg>
+                            1. Daftar Layer Gambar
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-reset-canvas" type="button" class="hidden text-[11px] px-2 py-1 rounded-md bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 font-medium transition" title="Hapus Semua Layer">
+                                Reset Kanvas
+                            </button>
+                            <label for="file-input" class="cursor-pointer text-[11px] px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition flex items-center gap-1">
+                                <span>+ Tambah</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- List Container Layer -->
+                    <div id="layer-list-container" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                        <!-- Empty Layer Hint -->
+                        <div id="layer-list-empty" class="text-center py-4 px-3 rounded-xl border border-dashed border-studio-border bg-studio-bg/40 text-[11px] text-gray-500">
+                            Belum ada gambar. Klik <strong>+ Tambah</strong> atau seret gambar ke kanvas.
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-studio-border">
+
+                <!-- 2. KONTROL TRANSFORMASI INDEPENDEN PER LAYER -->
+                <div id="layer-transform-section" class="space-y-3.5 transition-opacity duration-150">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/>
+                            </svg>
+                            2. Transformasi Layer Aktif
+                        </label>
+                        <button id="btn-reset-transform" type="button" class="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium transition">
+                            Reset Layer
+                        </button>
+                    </div>
+
+                    <!-- Kontrol Posisi Geser X & Y -->
+                    <div class="space-y-3 bg-studio-bg/70 p-3.5 rounded-xl border border-studio-border/80">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-300 font-medium">Posisi Gambar (Geser)</span>
+                            <button id="btn-center-panel" type="button" class="text-[10px] px-2 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-medium transition">
+                                Pusatkan Gambar
+                            </button>
+                        </div>
+
+                        <!-- Slider Posisi Horizontal (X) -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-gray-400">Posisi Horizontal (X)</span>
+                                <span id="val-pan-x" class="font-mono text-indigo-400 font-semibold">0%</span>
+                            </div>
+                            <input id="slider-pan-x" type="range" min="-100" max="100" step="1" value="0" class="w-full">
+                        </div>
+
+                        <!-- Slider Posisi Vertikal (Y) -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-gray-400">Posisi Vertikal (Y)</span>
+                                <span id="val-pan-y" class="font-mono text-indigo-400 font-semibold">0%</span>
+                            </div>
+                            <input id="slider-pan-y" type="range" min="-100" max="100" step="1" value="0" class="w-full">
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Rotasi / Kemiringan Sudut & Flip -->
+                    <div class="space-y-3 bg-studio-bg/70 p-3.5 rounded-xl border border-studio-border/80">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-300 font-medium">Kemiringan / Rotasi Sudut</span>
+                            <div class="flex items-center gap-2">
+                                <span id="val-rotation" class="font-mono text-indigo-400 font-semibold">0°</span>
+                                <button id="btn-reset-rotation" type="button" class="text-[10px] text-gray-500 hover:text-gray-300 underline">0°</button>
+                            </div>
+                        </div>
+
+                        <input id="slider-rotation" type="range" min="-180" max="180" step="1" value="0" class="w-full">
+
+                        <!-- Preset Sudut Cepat & Putar +90° -->
+                        <div class="grid grid-cols-6 gap-1.5">
+                            <button type="button" data-angle="-45" class="angle-preset-btn py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-[11px] font-mono text-gray-300 transition">-45°</button>
+                            <button type="button" data-angle="-15" class="angle-preset-btn py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-[11px] font-mono text-gray-300 transition">-15°</button>
+                            <button type="button" data-angle="0" class="angle-preset-btn py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-[11px] font-mono text-indigo-300 font-semibold transition">0°</button>
+                            <button type="button" data-angle="15" class="angle-preset-btn py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-[11px] font-mono text-gray-300 transition">+15°</button>
+                            <button type="button" data-angle="45" class="angle-preset-btn py-1.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-[11px] font-mono text-gray-300 transition">+45°</button>
+                            <button type="button" id="btn-rotate-90" title="Putar +90 Derajat" class="py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-[11px] font-medium text-indigo-300 flex items-center justify-center gap-0.5 transition">
+                                <span>+90°</span>
+                            </button>
+                        </div>
+
+                        <!-- Flip Horizontal & Vertikal -->
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button id="btn-flip-h" type="button" class="py-1.5 px-2.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-xs text-gray-300 font-medium flex items-center justify-center gap-1.5 transition">
+                                <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/>
+                                </svg>
+                                <span>Flip Horizontal</span>
+                            </button>
+                            <button id="btn-flip-v" type="button" class="py-1.5 px-2.5 rounded-lg bg-studio-card hover:bg-white/10 border border-studio-border text-xs text-gray-300 font-medium flex items-center justify-center gap-1.5 transition">
+                                <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/>
+                                </svg>
+                                <span>Flip Vertikal</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-studio-border">
+
+                <!-- 3. PENGATURAN KANVAS & CROP GLOBAL -->
+                <div class="space-y-3.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>
+                        </svg>
+                        3. Kanvas, Crop & Padding Global
+                    </label>
+
+                    <!-- Rasio Crop -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" data-ratio="1:1" class="ratio-btn active flex items-center justify-center gap-2.5 p-2.5 rounded-xl border border-indigo-500 bg-indigo-500/15 text-white font-medium text-xs transition">
+                            <span class="w-4 h-4 rounded-sm border-2 border-current inline-block"></span>
+                            <div class="text-left">
+                                <div class="font-semibold">1 : 1</div>
+                                <div class="text-[10px] text-indigo-300">1080 × 1080 px</div>
+                            </div>
+                        </button>
+                        <button type="button" data-ratio="4:5" class="ratio-btn flex items-center justify-center gap-2.5 p-2.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-gray-300 font-medium text-xs transition">
+                            <span class="w-3.5 h-4 rounded-sm border-2 border-current inline-block"></span>
+                            <div class="text-left">
+                                <div class="font-semibold">4 : 5</div>
+                                <div class="text-[10px] text-gray-400">1080 × 1350 px</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Slider Padding Global -->
+                    <div class="space-y-2 bg-studio-bg/70 p-3.5 rounded-xl border border-studio-border/80">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-300 font-medium">Ruang Padding Tepi</span>
+                            <div class="flex items-center gap-2">
+                                <span id="val-padding" class="font-mono text-indigo-400 font-semibold">15%</span>
+                                <button id="btn-reset-padding" type="button" class="text-[10px] text-gray-500 hover:text-gray-300 underline">0%</button>
+                            </div>
+                        </div>
+                        <input id="slider-padding" type="range" min="0" max="45" step="1" value="15" class="w-full">
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-[11px] text-gray-400">
+                                <input id="chk-padding-guide" type="checkbox" checked class="rounded border-gray-600 bg-studio-card text-indigo-600 focus:ring-indigo-500">
+                                <span>Tampilkan Garis Batas Padding</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Slider Sudut Membulat (Border Radius) -->
+                    <div class="space-y-2 bg-studio-bg/70 p-3.5 rounded-xl border border-studio-border/80">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-300 font-medium">Sudut Membulat (Radius)</span>
+                            <div class="flex items-center gap-2">
+                                <span id="val-radius" class="font-mono text-indigo-400 font-semibold">0%</span>
+                                <button id="btn-reset-radius" type="button" class="text-[10px] text-gray-500 hover:text-gray-300 underline">0%</button>
+                            </div>
+                        </div>
+                        <input id="slider-radius" type="range" min="0" max="50" step="1" value="0" class="w-full">
+                        <div class="flex justify-between text-[10px] text-gray-500">
+                            <span>0% (Kotak)</span>
+                            <span>22% (Squircle)</span>
+                            <span>50% (Bulat)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-studio-border">
+
+                <!-- 4. WARNA LATAR BELAKANG -->
+                <div class="space-y-3">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+                        </svg>
+                        4. Warna Latar Belakang
+                    </label>
+
+                    <!-- Preset Swatches (8 Warna + Transparan) -->
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" data-bg="transparent" class="bg-preset-btn active flex flex-col items-center gap-1 p-1.5 rounded-xl border border-indigo-500 bg-indigo-500/10 text-xs transition">
+                            <span class="w-full h-5 rounded-md checkerboard-bg border border-white/20 block"></span>
+                            <span class="text-[10px] font-medium text-white">Transparan</span>
+                        </button>
+                        <button type="button" data-bg="#ffffff" class="bg-preset-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-xs transition">
+                            <span class="w-full h-5 rounded-md bg-white border border-gray-300 block"></span>
+                            <span class="text-[10px] font-medium text-gray-300">Putih</span>
+                        </button>
+                        <button type="button" data-bg="#000000" class="bg-preset-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-xs transition">
+                            <span class="w-full h-5 rounded-md bg-black border border-gray-700 block"></span>
+                            <span class="text-[10px] font-medium text-gray-300">Hitam</span>
+                        </button>
+                        <button type="button" data-bg="#334155" class="bg-preset-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-xs transition">
+                            <span class="w-full h-5 rounded-md bg-slate-700 border border-white/10 block"></span>
+                            <span class="text-[10px] font-medium text-gray-300">Abu-abu</span>
+                        </button>
+                        <button type="button" data-bg="#2563eb" class="bg-preset-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-xs transition">
+                            <span class="w-full h-5 rounded-md bg-blue-600 border border-white/10 block"></span>
+                            <span class="text-[10px] font-medium text-gray-300">Biru</span>
+                        </button>
+                        <button type="button" data-bg="#dc2626" class="bg-preset-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-xs transition">
+                            <span class="w-full h-5 rounded-md bg-red-600 border border-white/10 block"></span>
+                            <span class="text-[10px] font-medium text-gray-300">Merah</span>
+                        </button>
+                        <button type="button" data-bg="#eab308" class="bg-preset-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-xs transition">
+                            <span class="w-full h-5 rounded-md bg-yellow-500 border border-white/10 block"></span>
+                            <span class="text-[10px] font-medium text-gray-300">Kuning</span>
+                        </button>
+                        <button type="button" data-bg="#16a34a" class="bg-preset-btn flex flex-col items-center gap-1 p-1.5 rounded-xl border border-studio-border bg-studio-bg/60 hover:bg-white/5 text-xs transition">
+                            <span class="w-full h-5 rounded-md bg-green-600 border border-white/10 block"></span>
+                            <span class="text-[10px] font-medium text-gray-300">Hijau</span>
+                        </button>
+                    </div>
+
+                    <!-- Custom HEX & Color Picker Row -->
+                    <div class="flex items-center gap-2 bg-studio-bg/70 p-2 rounded-xl border border-studio-border/80">
+                        <input type="color" id="input-color-picker" value="#6366f1" title="Pilih Warna Kustom" class="w-8 h-8 rounded-lg cursor-pointer shrink-0">
+                        <div class="flex-1 flex items-center bg-studio-panel border border-studio-border rounded-lg px-2.5 py-1.5">
+                            <span class="text-xs text-gray-500 font-mono mr-1">#</span>
+                            <input type="text" id="input-hex-code" value="6366F1" maxlength="6" placeholder="FFFFFF" class="w-full bg-transparent text-xs font-mono text-white uppercase focus:outline-none">
+                        </div>
+                        <button type="button" id="btn-apply-hex" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white transition">
+                            Pakai
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="border-studio-border">
+
+                <!-- 5. PENGATURAN EKSPOR & UNDUH -->
+                <div class="space-y-3">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                        </svg>
+                        5. Pengaturan Ekspor
+                    </label>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <!-- Resolusi Output -->
+                        <div class="space-y-1">
+                            <label for="select-resolution" class="text-[11px] text-gray-400 font-medium">Resolusi Output</label>
+                            <select id="select-resolution" class="w-full bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                <option value="512">512 px (Icon)</option>
+                                <option value="1080" selected>1080 px (HD)</option>
+                                <option value="2048">2048 px (Ultra HD)</option>
+                            </select>
+                        </div>
+
+                        <!-- Format File -->
+                        <div class="space-y-1">
+                            <label for="select-format" class="text-[11px] text-gray-400 font-medium">Format File</label>
+                            <select id="select-format" class="w-full bg-studio-bg border border-studio-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                                <option value="image/png" selected>PNG (Transparan)</option>
+                                <option value="image/webp">WebP (Transparan)</option>
+                                <option value="image/jpeg">JPG (Solid)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Slider Kualitas (Muncul saat WebP / JPG dipilih) -->
+                    <div id="quality-control-box" class="hidden space-y-1.5 bg-studio-bg/70 p-3 rounded-xl border border-studio-border/80">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-gray-400">Kualitas Kompresi (WebP/JPG)</span>
+                            <span id="val-quality" class="font-mono text-indigo-400 font-semibold">95%</span>
+                        </div>
+                        <input id="slider-quality" type="range" min="10" max="100" step="1" value="95" class="w-full">
+                    </div>
+
+                    <!-- Info peringatan otomatis jika JPG dipilih dengan latar transparan -->
+                    <p id="jpg-warning" class="hidden text-[11px] text-amber-400/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 flex items-start gap-2">
+                        <svg class="w-3.5 h-3.5 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+                        </svg>
+                        <span>Format JPG tidak mendukung transparansi. Area transparan akan diisi putih saat diekspor.</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Sticky Bottom Action Buttons -->
+            <div class="p-3.5 border-t border-studio-border bg-studio-panel sticky bottom-0 z-20 flex items-center gap-2">
+                <button id="btn-copy-clipboard" type="button" disabled title="Salin Hasil ke Clipboard" class="px-3.5 py-3 rounded-xl bg-studio-card hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed border border-studio-border text-gray-200 font-medium text-xs transition flex items-center justify-center gap-1.5 shrink-0">
+                    <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                    </svg>
+                    <span>Salin</span>
+                </button>
+                <button id="btn-download" type="button" disabled class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-800 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                    </svg>
+                    <span>Unduh Gambar</span>
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Custom Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+    <script>
+        /**
+         * State Utama Aplikasi (Multi-Layer Architecture)
+         * layers: Array berisi objek layer berurutan dari bawah ke atas (index 0 = paling belakang)
+         */
+        const state = {
+            layers: [],             // [{ id, name, image, thumbUrl, zoom, panX, panY, rotation, flipH, flipV, visible }]
+            activeLayerId: null,    // ID layer yang sedang dipilih
+            aspectRatio: '1:1',     // '1:1' atau '4:5'
+            padding: 15,            // Persentase padding global (0 - 45)
+            radius: 0,              // Persentase border radius global (0 - 50)
+            bgColor: 'transparent', // 'transparent' atau kode hex '#ffffff'
+            resolution: 1080,       // Lebar ekspor dalam piksel (512, 1080, 2048)
+            format: 'image/png',    // 'image/png', 'image/webp', 'image/jpeg'
+            quality: 0.95,          // Kualitas ekspor WebP / JPG (0.10 - 1.00)
+            showGrid: true,         // Tampilkan garis seleksi & panduan UI
+            showPaddingGuide: true, // Tampilkan garis batas area padding
+            snapToCenter: true,     // Magnet otomatis saat menyentuh titik tengah X=0 atau Y=0
+            isSnappedX: false,
+            isSnappedY: false,
+            isDragging: false,
+            dragStartX: 0,
+            dragStartY: 0,
+            initialPanX: 0,
+            initialPanY: 0,
+            lastTouchDist: null
+        };
+
+        // Referensi Elemen DOM
+        const els = {
+            fileInput: document.getElementById('file-input'),
+            dropzoneEmpty: document.getElementById('dropzone-empty'),
+            canvasContainer: document.getElementById('canvas-container'),
+            dragOverlay: document.getElementById('drag-overlay'),
+            editorStage: document.getElementById('editor-stage'),
+            canvas: document.getElementById('preview-canvas'),
+            bottomZoomBar: document.getElementById('bottom-zoom-bar'),
+            activeLayerIndicator: document.getElementById('active-layer-indicator'),
+
+            // Status & Toolbar
+            statusDimensions: document.getElementById('status-dimensions'),
+            statusLayerCount: document.getElementById('status-layer-count'),
+            btnToggleSnap: document.getElementById('btn-toggle-snap'),
+            btnToggleGrid: document.getElementById('btn-toggle-grid'),
+            btnCenterImage: document.getElementById('btn-center-image'),
+            btnFitImage: document.getElementById('btn-fit-image'),
+            btnSampleHeader: document.getElementById('btn-sample-header'),
+            btnBadgeHeader: document.getElementById('btn-badge-header'),
+            btnSampleEmpty: document.getElementById('btn-sample-empty'),
+            btnSampleMultiEmpty: document.getElementById('btn-sample-multi-empty'),
+
+            // Panel Daftar Layer
+            layerListContainer: document.getElementById('layer-list-container'),
+            layerListEmpty: document.getElementById('layer-list-empty'),
+            btnResetCanvas: document.getElementById('btn-reset-canvas'),
+
+            // Kontrol Zoom
+            sliderZoom: document.getElementById('slider-zoom'),
+            inputZoomPct: document.getElementById('input-zoom-pct'),
+            btnZoomIn: document.getElementById('btn-zoom-in'),
+            btnZoomOut: document.getElementById('btn-zoom-out'),
+
+            // Kontrol Transformasi Per Layer
+            layerTransformSection: document.getElementById('layer-transform-section'),
+            btnResetTransform: document.getElementById('btn-reset-transform'),
+            btnCenterPanel: document.getElementById('btn-center-panel'),
+            sliderPanX: document.getElementById('slider-pan-x'),
+            valPanX: document.getElementById('val-pan-x'),
+            sliderPanY: document.getElementById('slider-pan-y'),
+            valPanY: document.getElementById('val-pan-y'),
+            sliderRotation: document.getElementById('slider-rotation'),
+            valRotation: document.getElementById('val-rotation'),
+            btnResetRotation: document.getElementById('btn-reset-rotation'),
+            anglePresetBtns: document.querySelectorAll('.angle-preset-btn'),
+            btnRotate90: document.getElementById('btn-rotate-90'),
+            btnFlipH: document.getElementById('btn-flip-h'),
+            btnFlipV: document.getElementById('btn-flip-v'),
+
+            // Kontrol Rasio, Padding & Radius Global
+            ratioBtns: document.querySelectorAll('.ratio-btn'),
+            sliderPadding: document.getElementById('slider-padding'),
+            valPadding: document.getElementById('val-padding'),
+            btnResetPadding: document.getElementById('btn-reset-padding'),
+            chkPaddingGuide: document.getElementById('chk-padding-guide'),
+            sliderRadius: document.getElementById('slider-radius'),
+            valRadius: document.getElementById('val-radius'),
+            btnResetRadius: document.getElementById('btn-reset-radius'),
+
+            // Kontrol Warna Latar Belakang
+            bgPresetBtns: document.querySelectorAll('.bg-preset-btn'),
+            inputColorPicker: document.getElementById('input-color-picker'),
+            inputHexCode: document.getElementById('input-hex-code'),
+            btnApplyHex: document.getElementById('btn-apply-hex'),
+
+            // Kontrol Ekspor
+            selectResolution: document.getElementById('select-resolution'),
+            selectFormat: document.getElementById('select-format'),
+            qualityControlBox: document.getElementById('quality-control-box'),
+            sliderQuality: document.getElementById('slider-quality'),
+            valQuality: document.getElementById('val-quality'),
+            jpgWarning: document.getElementById('jpg-warning'),
+            btnDownload: document.getElementById('btn-download'),
+            btnCopyClipboard: document.getElementById('btn-copy-clipboard')
+        };
+
+        const ctx = els.canvas.getContext('2d');
+
+        /**
+         * Menampilkan notifikasi toast singkat di bagian bawah layar
+         */
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const colorClass = type === 'error'
+                ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+                : 'bg-studio-card/95 border-indigo-500/40 text-gray-100';
+            toast.className = `toast-enter px-4 py-2.5 rounded-xl border shadow-xl backdrop-blur-md text-xs font-medium flex items-center gap-2 ${colorClass}`;
+            toast.textContent = message;
+            els.toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 2600);
+        }
+
+        /**
+         * Mengambil objek layer yang sedang aktif saat ini
+         */
+        function getActiveLayer() {
+            return state.layers.find(l => l.id === state.activeLayerId) || null;
+        }
+
+        /**
+         * Membuat thumbnail kecil (data URL) untuk ditampilkan di Daftar Layer
+         */
+        function createLayerThumbnail(img) {
+            const c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 64;
+            const tCtx = c.getContext('2d');
+            const scale = Math.min(56 / img.width, 56 / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            tCtx.drawImage(img, (64 - w) / 2, (64 - h) / 2, w, h);
+            return c.toDataURL('image/png');
+        }
+
+        /**
+         * Menambahkan gambar sebagai layer baru ke kanvas
+         */
+        function addImageAsLayer(img, name, customOptions = {}) {
+            const id = 'layer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            const newLayer = {
+                id,
+                name: name || `Gambar ${state.layers.length + 1}`,
+                image: img,
+                thumbUrl: createLayerThumbnail(img),
+                zoom: customOptions.zoom !== undefined ? customOptions.zoom : 1,
+                panX: customOptions.panX !== undefined ? customOptions.panX : 0,
+                panY: customOptions.panY !== undefined ? customOptions.panY : 0,
+                rotation: customOptions.rotation !== undefined ? customOptions.rotation : 0,
+                flipH: Boolean(customOptions.flipH),
+                flipV: Boolean(customOptions.flipV),
+                visible: true
+            };
+
+            state.layers.push(newLayer);
+            state.activeLayerId = id;
+
+            updateWorkspaceVisibility();
+            renderLayerList();
+            syncControlsToActiveLayer();
+            resizePreviewCanvas();
+        }
+
+        /**
+         * Memuat satu atau banyak file gambar (FileList / Array of File)
+         */
+        function handleMultipleFilesUpload(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            const validFiles = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+
+            if (validFiles.length === 0) {
+                showToast('Format tidak didukung. Gunakan file gambar (PNG, JPG, SVG, WebP).', 'error');
+                return;
+            }
+
+            let loadedCount = 0;
+            validFiles.forEach((file) => {
+                const baseName = file.name.replace(/\.[^/.]+$/, '') || 'Gambar';
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        addImageAsLayer(img, baseName);
+                        loadedCount++;
+                        if (loadedCount === validFiles.length) {
+                            showToast(validFiles.length > 1
+                                ? `${validFiles.length} layer gambar berhasil ditambahkan!`
+                                : `Layer "${baseName}" ditambahkan!`);
+                        }
+                    };
+                    img.onerror = () => {
+                        showToast(`Gagal memuat file ${file.name}.`, 'error');
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /**
+         * Membuat Contoh Logo Utama (SVG)
+         */
+        function loadSampleLogo(customOptions = {}) {
+            const svgString = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+                    <defs>
+                        <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#6366f1"/>
+                            <stop offset="50%" stop-color="#a855f7"/>
+                            <stop offset="100%" stop-color="#ec4899"/>
+                        </linearGradient>
+                        <linearGradient id="g2" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#818cf8"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="256" cy="256" r="220" fill="url(#g1)" opacity="0.16"/>
+                    <path d="M256 64 L422 160 L422 352 L256 448 L90 352 L90 160 Z" fill="none" stroke="url(#g1)" stroke-width="28" stroke-linejoin="round"/>
+                    <path d="M256 128 L366 192 L366 320 L256 384 L146 320 L146 192 Z" fill="url(#g1)"/>
+                    <circle cx="256" cy="256" r="54" fill="#ffffff"/>
+                    <circle cx="348" cy="148" r="24" fill="url(#g2)"/>
+                </svg>
+            `;
+            const blob = new Blob([svgString], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+                addImageAsLayer(img, 'Logo Utama', customOptions);
+                URL.revokeObjectURL(url);
+                showToast('Contoh Logo ditambahkan!');
+            };
+            img.src = url;
+        }
+
+        /**
+         * Membuat Contoh Badge Verified / Promo sebagai layer kedua
+         */
+        function loadSampleBadge(customOptions = { zoom: 0.36, panX: 0.28, panY: -0.28, rotation: 10 }) {
+            const svgString = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+                    <defs>
+                        <linearGradient id="badgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#059669"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="128" cy="128" r="112" fill="url(#badgeGrad)" stroke="#ffffff" stroke-width="16"/>
+                    <path d="M78 130 L112 164 L182 94" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            `;
+            const blob = new Blob([svgString], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+                addImageAsLayer(img, 'Badge Verified', customOptions);
+                URL.revokeObjectURL(url);
+                showToast('Badge Verified ditambahkan sebagai layer baru!');
+            };
+            img.src = url;
+        }
+
+        /**
+         * Mengatur visibilitas area editor vs dropzone kosong
+         */
+        function updateWorkspaceVisibility() {
+            const hasLayers = state.layers.length > 0;
+            els.dropzoneEmpty.classList.toggle('hidden', hasLayers);
+            els.editorStage.classList.toggle('hidden', !hasLayers);
+            els.bottomZoomBar.classList.toggle('hidden', !hasLayers);
+            els.layerListEmpty.classList.toggle('hidden', hasLayers);
+            els.btnResetCanvas.classList.toggle('hidden', !hasLayers);
+
+            els.btnDownload.disabled = !hasLayers;
+            els.btnCopyClipboard.disabled = !hasLayers;
+
+            els.statusLayerCount.textContent = `${state.layers.length} Layer`;
+            els.layerTransformSection.classList.toggle('opacity-50', !hasLayers);
+            els.layerTransformSection.classList.toggle('pointer-events-none', !hasLayers);
+        }
+
+        /**
+         * Merender ulang daftar layer di panel kanan (urutan teratas di UI = layer paling depan)
+         */
+        function renderLayerList() {
+            // Hapus semua item layer lama kecuali pesan kosong
+            Array.from(els.layerListContainer.children).forEach(child => {
+                if (child.id !== 'layer-list-empty') child.remove();
+            });
+
+            if (state.layers.length === 0) return;
+
+            // Tampilkan dari urutan paling atas (index tertinggi) ke bawah (index 0)
+            for (let i = state.layers.length - 1; i >= 0; i--) {
+                const layer = state.layers[i];
+                const isActive = layer.id === state.activeLayerId;
+                const isTop = i === state.layers.length - 1;
+                const isBottom = i === 0;
+
+                const item = document.createElement('div');
+                item.className = `group flex items-center gap-2 p-2 rounded-xl border transition cursor-pointer ${
+                    isActive
+                        ? 'border-indigo-500 bg-indigo-500/15 shadow-sm'
+                        : 'border-studio-border bg-studio-bg/60 hover:bg-white/5'
+                }`;
+
+                const origW = layer.image.naturalWidth || layer.image.width;
+                const origH = layer.image.naturalHeight || layer.image.height;
+
+                item.innerHTML = `
+                    <!-- Thumbnail -->
+                    <div class="w-10 h-10 rounded-lg checkerboard-bg border border-white/10 shrink-0 overflow-hidden flex items-center justify-center">
+                        <img src="${layer.thumbUrl}" alt="${escapeHtml(layer.name)}" class="w-full h-full object-contain ${layer.visible ? '' : 'opacity-30'}">
+                    </div>
+
+                    <!-- Info Layer -->
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-semibold truncate ${isActive ? 'text-white' : 'text-gray-200'} ${layer.visible ? '' : 'line-through opacity-50'}">
+                                ${escapeHtml(layer.name)}
+                            </span>
+                        </div>
+                        <div class="text-[10px] text-gray-400 font-mono truncate">
+                            ${origW}×${origH} • ${Math.round(layer.zoom * 100)}% • ${Math.round(layer.rotation)}°
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Aksi Layer -->
+                    <div class="flex items-center gap-0.5 shrink-0">
+                        <!-- Naik (Maju ke depan) -->
+                        <button type="button" data-action="up" ${isTop ? 'disabled' : ''} title="Naikkan Layer (Maju ke Depan)" class="p-1 rounded-md hover:bg-white/10 disabled:opacity-25 disabled:pointer-events-none text-gray-300 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                        </button>
+                        <!-- Turun (Mundur ke belakang) -->
+                        <button type="button" data-action="down" ${isBottom ? 'disabled' : ''} title="Turunkan Layer (Mundur ke Belakang)" class="p-1 rounded-md hover:bg-white/10 disabled:opacity-25 disabled:pointer-events-none text-gray-300 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <!-- Sembunyikan / Tampilkan -->
+                        <button type="button" data-action="toggle-vis" title="${layer.visible ? 'Sembunyikan Layer' : 'Tampilkan Layer'}" class="p-1 rounded-md hover:bg-white/10 ${layer.visible ? 'text-gray-300' : 'text-amber-400'} transition">
+                            ${layer.visible
+                                ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+                                : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>'
+                            }
+                        </button>
+                        <!-- Duplikat -->
+                        <button type="button" data-action="duplicate" title="Duplikat Layer" class="p-1 rounded-md hover:bg-white/10 text-gray-300 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        </button>
+                        <!-- Hapus -->
+                        <button type="button" data-action="delete" title="Hapus Layer" class="p-1 rounded-md hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                `;
+
+                // Event klik pada item untuk memilih layer
+                item.addEventListener('click', (e) => {
+                    const actionBtn = e.target.closest('button[data-action]');
+                    if (actionBtn) {
+                        e.stopPropagation();
+                        handleLayerAction(layer.id, actionBtn.dataset.action);
+                        return;
+                    }
+                    selectLayer(layer.id);
+                });
+
+                els.layerListContainer.appendChild(item);
+            }
+        }
+
+        /**
+         * Menangani tombol aksi pada setiap item layer (naik, turun, visibilitas, duplikat, hapus)
+         */
+        function handleLayerAction(layerId, action) {
+            const idx = state.layers.findIndex(l => l.id === layerId);
+            if (idx === -1) return;
+
+            if (action === 'up' && idx < state.layers.length - 1) {
+                const temp = state.layers[idx];
+                state.layers[idx] = state.layers[idx + 1];
+                state.layers[idx + 1] = temp;
+            } else if (action === 'down' && idx > 0) {
+                const temp = state.layers[idx];
+                state.layers[idx] = state.layers[idx - 1];
+                state.layers[idx - 1] = temp;
+            } else if (action === 'toggle-vis') {
+                state.layers[idx].visible = !state.layers[idx].visible;
+            } else if (action === 'duplicate') {
+                const src = state.layers[idx];
+                const newId = 'layer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                const copy = {
+                    ...src,
+                    id: newId,
+                    name: `${src.name} (Salinan)`,
+                    panX: Math.min(0.85, src.panX + 0.06),
+                    panY: Math.min(0.85, src.panY + 0.06)
+                };
+                state.layers.splice(idx + 1, 0, copy);
+                state.activeLayerId = newId;
+                showToast(`Layer "${src.name}" diduplikat`);
+            } else if (action === 'delete') {
+                const removedName = state.layers[idx].name;
+                state.layers.splice(idx, 1);
+                if (state.activeLayerId === layerId) {
+                    const nextLayer = state.layers[Math.min(idx, state.layers.length - 1)] || null;
+                    state.activeLayerId = nextLayer ? nextLayer.id : null;
+                }
+                showToast(`Layer "${removedName}" dihapus`);
+            }
+
+            updateWorkspaceVisibility();
+            renderLayerList();
+            syncControlsToActiveLayer();
+            renderPreview();
+        }
+
+        /**
+         * Memilih layer tertentu dan menyinkronkan seluruh slider UI
+         */
+        function selectLayer(layerId) {
+            if (state.activeLayerId === layerId) return;
+            state.activeLayerId = layerId;
+            renderLayerList();
+            syncControlsToActiveLayer();
+            renderPreview();
+        }
+
+        /**
+         * Menyinkronkan nilai slider Zoom, Posisi X/Y, Rotasi, dan Flip ke layer yang sedang aktif
+         */
+        function syncControlsToActiveLayer() {
+            const layer = getActiveLayer();
+            if (!layer) {
+                els.activeLayerIndicator.textContent = 'Tidak ada layer';
+                return;
+            }
+
+            els.activeLayerIndicator.textContent = layer.name;
+
+            // Zoom
+            els.sliderZoom.value = layer.zoom;
+            els.inputZoomPct.value = Math.round(layer.zoom * 100);
+
+            // Posisi X & Y
+            const pctX = Math.round(layer.panX * 100);
+            const pctY = Math.round(layer.panY * 100);
+            els.sliderPanX.value = Math.max(-100, Math.min(100, pctX));
+            els.sliderPanY.value = Math.max(-100, Math.min(100, pctY));
+            els.valPanX.textContent = `${pctX}%`;
+            els.valPanY.textContent = `${pctY}%`;
+
+            // Rotasi
+            const deg = Math.round(layer.rotation);
+            els.sliderRotation.value = deg;
+            els.valRotation.textContent = `${deg}°`;
+
+            // Status aktif tombol Flip
+            els.btnFlipH.classList.toggle('border-indigo-500', layer.flipH);
+            els.btnFlipH.classList.toggle('bg-indigo-500/15', layer.flipH);
+            els.btnFlipH.classList.toggle('text-white', layer.flipH);
+
+            els.btnFlipV.classList.toggle('border-indigo-500', layer.flipV);
+            els.btnFlipV.classList.toggle('bg-indigo-500/15', layer.flipV);
+            els.btnFlipV.classList.toggle('text-white', layer.flipV);
+        }
+
+        /**
+         * Menghitung metrik geometri suatu layer di dalam kanvas ukuran (canvasW x canvasH)
+         */
+        function getLayerMetrics(layer, canvasW, canvasH) {
+            const padRatio = state.padding / 100;
+            const padX = (canvasW * padRatio) / 2;
+            const padY = (canvasH * padRatio) / 2;
+            const innerW = canvasW - padX * 2;
+            const innerH = canvasH - padY * 2;
+
+            const imgW = layer.image.naturalWidth || layer.image.width;
+            const imgH = layer.image.naturalHeight || layer.image.height;
+
+            const baseScale = Math.min(innerW / imgW, innerH / imgH);
+            const finalScale = baseScale * layer.zoom;
+
+            const drawW = imgW * finalScale;
+            const drawH = imgH * finalScale;
+
+            const centerX = padX + innerW / 2 + layer.panX * innerW;
+            const centerY = padY + innerH / 2 + layer.panY * innerH;
+
+            return { padX, padY, innerW, innerH, drawW, drawH, centerX, centerY };
+        }
+
+        /**
+         * Hit-Testing akurat: mendeteksi layer teratas yang diklik/disentuh pada koordinat kanvas (x, y),
+         * memperhitungkan posisi, zoom, serta sudut rotasi layer.
+         */
+        function findLayerAtPoint(canvasX, canvasY, canvasW, canvasH) {
+            // Iterasi dari layer paling atas (akhir array) ke paling bawah
+            for (let i = state.layers.length - 1; i >= 0; i--) {
+                const layer = state.layers[i];
+                if (!layer.visible) continue;
+
+                const m = getLayerMetrics(layer, canvasW, canvasH);
+
+                // Transformasi balik titik klik ke ruang lokal layer yang diputar
+                const dx = canvasX - m.centerX;
+                const dy = canvasY - m.centerY;
+                const rad = (-layer.rotation * Math.PI) / 180;
+                const localX = dx * Math.cos(rad) - dy * Math.sin(rad);
+                const localY = dx * Math.sin(rad) + dy * Math.cos(rad);
+
+                if (Math.abs(localX) <= m.drawW / 2 && Math.abs(localY) <= m.drawH / 2) {
+                    return layer;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Menghitung dimensi piksel ekspor berdasarkan resolusi lebar dan rasio aspek
+         */
+        function getExportDimensions() {
+            const width = parseInt(state.resolution, 10);
+            const height = state.aspectRatio === '1:1' ? width : Math.round(width * (5 / 4));
+            return { width, height };
+        }
+
+        /**
+         * Memperbarui teks status dimensi di toolbar atas
+         */
+        function updateStatusBadge() {
+            const { width, height } = getExportDimensions();
+            els.statusDimensions.textContent = `${width} × ${height} px (${state.aspectRatio})`;
+        }
+
+        /**
+         * Menyesuaikan ukuran fisik elemen <canvas> preview agar pas di viewport secara responsif
+         */
+        function resizePreviewCanvas() {
+            updateStatusBadge();
+            if (state.layers.length === 0) return;
+
+            const containerRect = els.canvasContainer.getBoundingClientRect();
+            const maxW = Math.max(220, containerRect.width - 48);
+            const maxH = Math.max(220, containerRect.height - 48);
+
+            const ratio = state.aspectRatio === '1:1' ? 1 : 4 / 5;
+            let displayW = maxW;
+            let displayH = displayW / ratio;
+
+            if (displayH > maxH) {
+                displayH = maxH;
+                displayW = displayH * ratio;
+            }
+
+            const dpr = window.devicePixelRatio || 1;
+            els.canvas.style.width = `${Math.floor(displayW)}px`;
+            els.canvas.style.height = `${Math.floor(displayH)}px`;
+            els.canvas.width = Math.floor(displayW * dpr);
+            els.canvas.height = Math.floor(displayH * dpr);
+
+            renderPreview();
+        }
+
+        /**
+         * Fungsi inti menggambar seluruh komposisi multi-layer ke target Context
+         * @param {CanvasRenderingContext2D} targetCtx
+         * @param {number} canvasW
+         * @param {number} canvasH
+         * @param {boolean} isExport - Jika true, garis bantu seleksi/padding/snap tidak ikut dirender
+         */
+        function drawComposition(targetCtx, canvasW, canvasH, isExport = false) {
+            targetCtx.save();
+            targetCtx.clearRect(0, 0, canvasW, canvasH);
+
+            // 1. Terapkan klip sudut membulat (Border Radius) global jika > 0
+            if (state.radius > 0) {
+                const minSide = Math.min(canvasW, canvasH);
+                const r = (state.radius / 100) * minSide;
+                drawRoundedRectPath(targetCtx, 0, 0, canvasW, canvasH, r);
+                targetCtx.clip();
+            }
+
+            // 2. Gambar Latar Belakang Global
+            const forceSolidBg = isExport && state.format === 'image/jpeg' && state.bgColor === 'transparent';
+            if (state.bgColor !== 'transparent' || forceSolidBg) {
+                targetCtx.fillStyle = forceSolidBg ? '#ffffff' : state.bgColor;
+                targetCtx.fillRect(0, 0, canvasW, canvasH);
+            }
+
+            // 3. Hitung Area Dalam setelah dikurangi Padding Global
+            const padRatio = state.padding / 100;
+            const padX = (canvasW * padRatio) / 2;
+            const padY = (canvasH * padRatio) / 2;
+            const innerW = canvasW - padX * 2;
+            const innerH = canvasH - padY * 2;
+
+            // 4. Klip area dalam padding & render seluruh layer yang visible dari bawah ke atas
+            targetCtx.save();
+            targetCtx.beginPath();
+            targetCtx.rect(padX, padY, innerW, innerH);
+            targetCtx.clip();
+
+            for (let i = 0; i < state.layers.length; i++) {
+                const layer = state.layers[i];
+                if (!layer.visible) continue;
+
+                const m = getLayerMetrics(layer, canvasW, canvasH);
+
+                targetCtx.save();
+                targetCtx.translate(m.centerX, m.centerY);
+                if (layer.rotation !== 0) {
+                    targetCtx.rotate((layer.rotation * Math.PI) / 180);
+                }
+                if (layer.flipH || layer.flipV) {
+                    targetCtx.scale(layer.flipH ? -1 : 1, layer.flipV ? -1 : 1);
+                }
+
+                targetCtx.imageSmoothingEnabled = true;
+                targetCtx.imageSmoothingQuality = 'high';
+                targetCtx.drawImage(
+                    layer.image,
+                    -m.drawW / 2,
+                    -m.drawH / 2,
+                    m.drawW,
+                    m.drawH
+                );
+                targetCtx.restore();
+            }
+            targetCtx.restore();
+
+            // 5. Elemen Panduan Visual Interaktif (Hanya muncul di Preview, TIDAK saat Ekspor)
+            if (!isExport) {
+                // a) Garis batas area padding
+                if (state.showGrid && state.showPaddingGuide && state.padding > 0) {
+                    targetCtx.save();
+                    targetCtx.strokeStyle = 'rgba(99, 102, 241, 0.75)';
+                    targetCtx.lineWidth = Math.max(1.5, canvasW * 0.0025);
+                    targetCtx.setLineDash([6, 4]);
+                    targetCtx.strokeRect(padX, padY, innerW, innerH);
+                    targetCtx.restore();
+                }
+
+                // b) Smart Center Guides (Garis magnet tengah saat digeser mendekati X=0 atau Y=0)
+                if (state.isDragging && (state.isSnappedX || state.isSnappedY)) {
+                    targetCtx.save();
+                    targetCtx.strokeStyle = '#38bdf8';
+                    targetCtx.lineWidth = Math.max(1.5, canvasW * 0.0025);
+                    targetCtx.beginPath();
+                    if (state.isSnappedX) {
+                        targetCtx.moveTo(canvasW / 2, 0);
+                        targetCtx.lineTo(canvasW / 2, canvasH);
+                    }
+                    if (state.isSnappedY) {
+                        targetCtx.moveTo(0, canvasH / 2);
+                        targetCtx.lineTo(canvasW, canvasH / 2);
+                    }
+                    targetCtx.stroke();
+                    targetCtx.restore();
+                }
+
+                // c) Bingkai seleksi putus-putus & titik sudut pada layer yang sedang aktif
+                const activeLayer = getActiveLayer();
+                if (state.showGrid && activeLayer && activeLayer.visible) {
+                    const m = getLayerMetrics(activeLayer, canvasW, canvasH);
+                    targetCtx.save();
+                    targetCtx.translate(m.centerX, m.centerY);
+                    if (activeLayer.rotation !== 0) {
+                        targetCtx.rotate((activeLayer.rotation * Math.PI) / 180);
+                    }
+
+                    const strokeW = Math.max(1.5, canvasW * 0.0025);
+                    targetCtx.strokeStyle = 'rgba(129, 140, 248, 0.9)';
+                    targetCtx.lineWidth = strokeW;
+                    targetCtx.setLineDash([5, 4]);
+                    targetCtx.strokeRect(-m.drawW / 2, -m.drawH / 2, m.drawW, m.drawH);
+
+                    // Titik sudut seleksi
+                    targetCtx.setLineDash([]);
+                    targetCtx.fillStyle = '#ffffff';
+                    targetCtx.strokeStyle = '#4f46e5';
+                    const handleSize = Math.max(6, canvasW * 0.011);
+                    const corners = [
+                        [-m.drawW / 2, -m.drawH / 2],
+                        [m.drawW / 2, -m.drawH / 2],
+                        [m.drawW / 2, m.drawH / 2],
+                        [-m.drawW / 2, m.drawH / 2]
+                    ];
+                    corners.forEach(([cx, cy]) => {
+                        targetCtx.beginPath();
+                        targetCtx.rect(cx - handleSize / 2, cy - handleSize / 2, handleSize, handleSize);
+                        targetCtx.fill();
+                        targetCtx.stroke();
+                    });
+
+                    targetCtx.restore();
+                }
+            }
+
+            targetCtx.restore();
+        }
+
+        /**
+         * Helper membuat path persegi panjang dengan sudut membulat
+         */
+        function drawRoundedRectPath(context, x, y, width, height, radius) {
+            const r = Math.min(radius, width / 2, height / 2);
+            context.beginPath();
+            context.moveTo(x + r, y);
+            context.arcTo(x + width, y, x + width, y + height, r);
+            context.arcTo(x + width, y + height, x, y + height, r);
+            context.arcTo(x, y + height, x, y, r);
+            context.arcTo(x, y, x + width, y, r);
+            context.closePath();
+        }
+
+        /**
+         * Merender ulang kanvas preview
+         */
+        function renderPreview() {
+            if (state.layers.length === 0) return;
+            drawComposition(ctx, els.canvas.width, els.canvas.height, false);
+        }
+
+        /**
+         * Membuat kanvas resolusi tinggi untuk ekspor / salin clipboard
+         */
+        function renderHighResCanvas() {
+            const { width, height } = getExportDimensions();
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = width;
+            exportCanvas.height = height;
+            const exportCtx = exportCanvas.getContext('2d');
+            drawComposition(exportCtx, width, height, true);
+            return exportCanvas;
+        }
+
+        /**
+         * Mengunduh hasil gabungan seluruh layer ke file
+         */
+        function exportAndDownload() {
+            if (state.layers.length === 0) return;
+
+            const exportCanvas = renderHighResCanvas();
+            const { width } = getExportDimensions();
+
+            const extMap = {
+                'image/png': 'png',
+                'image/webp': 'webp',
+                'image/jpeg': 'jpg'
+            };
+            const ext = extMap[state.format] || 'png';
+            const ratioTag = state.aspectRatio.replace(':', 'x');
+            const baseName = state.layers[0]?.name || 'icon-studio';
+            const outputFilename = `${baseName}-${ratioTag}-${width}px.${ext}`;
+
+            exportCanvas.toBlob((blob) => {
+                if (!blob) {
+                    showToast('Gagal memproses gambar ekspor.', 'error');
+                    return;
+                }
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = outputFilename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                showToast(`Berhasil mengunduh ${outputFilename}`);
+            }, state.format, state.quality);
+        }
+
+        /**
+         * Menyalin hasil gambar langsung ke clipboard sebagai PNG
+         */
+        async function copyCanvasToClipboard() {
+            if (state.layers.length === 0) return;
+            try {
+                const exportCanvas = renderHighResCanvas();
+                exportCanvas.toBlob(async (blob) => {
+                    if (!blob) return;
+                    try {
+                        await navigator.clipboard.write([
+                            new ClipboardItem({ 'image/png': blob })
+                        ]);
+                        showToast('Gambar berhasil disalin ke Clipboard! (Siap Ctrl+V)');
+                    } catch (err) {
+                        showToast('Browser memblokir akses Clipboard. Gunakan tombol Unduh Gambar.', 'error');
+                    }
+                }, 'image/png');
+            } catch (e) {
+                showToast('Gagal menyalin ke Clipboard.', 'error');
+            }
+        }
+
+        /**
+         * Mengatur warna latar belakang aktif dan memperbarui UI tombol preset
+         */
+        function setBackgroundColor(color) {
+            state.bgColor = color;
+
+            els.bgPresetBtns.forEach(btn => {
+                btn.classList.remove('active', 'border-indigo-500', 'bg-indigo-500/10');
+                btn.classList.add('border-studio-border', 'bg-studio-bg/60');
+            });
+
+            const matchedPreset = Array.from(els.bgPresetBtns).find(btn => btn.dataset.bg === color);
+            if (matchedPreset) {
+                matchedPreset.classList.add('active', 'border-indigo-500', 'bg-indigo-500/10');
+                matchedPreset.classList.remove('border-studio-border', 'bg-studio-bg/60');
+            }
+
+            updateJpgWarning();
+            renderPreview();
+        }
+
+        /**
+         * Menampilkan/menyembunyikan peringatan JPG & slider kualitas
+         */
+        function updateJpgWarning() {
+            const isJpg = state.format === 'image/jpeg';
+            const isWebp = state.format === 'image/webp';
+            els.jpgWarning.classList.toggle('hidden', !(isJpg && state.bgColor === 'transparent'));
+            els.qualityControlBox.classList.toggle('hidden', !(isJpg || isWebp));
+        }
+
+        /**
+         * Escape HTML untuk nama file/layer yang ditampilkan di DOM
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /* ==========================================================================
+           EVENT LISTENERS (Upload Multi-File, Drag & Drop, Paste, Kanvas & Kontrol)
+           ========================================================================== */
+
+        // 1. Upload Banyak File via Input
+        els.fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleMultipleFilesUpload(e.target.files);
+                e.target.value = '';
+            }
+        });
+
+        els.dropzoneEmpty.addEventListener('click', (e) => {
+            if (e.target.closest('button') || e.target.closest('label')) return;
+            els.fileInput.click();
+        });
+
+        // Tombol Contoh Logo & Badge
+        els.btnSampleHeader.addEventListener('click', () => loadSampleLogo());
+        els.btnBadgeHeader.addEventListener('click', () => loadSampleBadge());
+        els.btnSampleEmpty.addEventListener('click', () => loadSampleLogo());
+        els.btnSampleMultiEmpty.addEventListener('click', () => {
+            loadSampleLogo({ zoom: 0.9, panX: -0.04, panY: 0.04, rotation: 0 });
+            setTimeout(() => {
+                loadSampleBadge({ zoom: 0.36, panX: 0.27, panY: -0.27, rotation: 10 });
+            }, 60);
+        });
+
+        // 2. Paste Gambar dari Clipboard (Ctrl+V / Cmd+V) sebagai layer baru
+        window.addEventListener('paste', (e) => {
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            const imageFiles = [];
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.startsWith('image/')) {
+                    const file = items[i].getAsFile();
+                    if (file) imageFiles.push(file);
+                }
+            }
+            if (imageFiles.length > 0) {
+                e.preventDefault();
+                handleMultipleFilesUpload(imageFiles);
+            }
+        });
+
+        // 3. Drag & Drop File ke Kanvas (Otomatis jadi layer baru)
+        let dragCounter = 0;
+        els.canvasContainer.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            dragCounter++;
+            els.dragOverlay.classList.remove('hidden');
+        });
+        els.canvasContainer.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dragCounter--;
+            if (dragCounter <= 0) {
+                dragCounter = 0;
+                els.dragOverlay.classList.add('hidden');
+            }
+        });
+        els.canvasContainer.addEventListener('dragover', (e) => e.preventDefault());
+        els.canvasContainer.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dragCounter = 0;
+            els.dragOverlay.classList.add('hidden');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleMultipleFilesUpload(e.dataTransfer.files);
+            }
+        });
+
+        // 4. Interaksi Klik-Pilih Layer, Geser (Pan) & Smart Center Guides pada Kanvas
+        function getCanvasPointFromClient(clientX, clientY) {
+            const rect = els.canvas.getBoundingClientRect();
+            const scaleX = els.canvas.width / rect.width;
+            const scaleY = els.canvas.height / rect.height;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function startCanvasInteraction(clientX, clientY) {
+            if (state.layers.length === 0) return;
+
+            const pt = getCanvasPointFromClient(clientX, clientY);
+            const hitLayer = findLayerAtPoint(pt.x, pt.y, els.canvas.width, els.canvas.height);
+
+            // Jika pengguna mengklik gambar lain, otomatis pilih layer tersebut
+            if (hitLayer && hitLayer.id !== state.activeLayerId) {
+                state.activeLayerId = hitLayer.id;
+                renderLayerList();
+                syncControlsToActiveLayer();
+            }
+
+            const activeLayer = getActiveLayer();
+            if (!activeLayer) return;
+
+            state.isDragging = true;
+            state.dragStartX = clientX;
+            state.dragStartY = clientY;
+            state.initialPanX = activeLayer.panX;
+            state.initialPanY = activeLayer.panY;
+            state.isSnappedX = false;
+            state.isSnappedY = false;
+            renderPreview();
+        }
+
+        function moveCanvasInteraction(clientX, clientY) {
+            if (!state.isDragging) return;
+            const activeLayer = getActiveLayer();
+            if (!activeLayer) return;
+
+            const rect = els.canvas.getBoundingClientRect();
+            const padRatio = state.padding / 100;
+            const activeW = Math.max(20, rect.width * (1 - padRatio));
+            const activeH = Math.max(20, rect.height * (1 - padRatio));
+
+            let nextPanX = state.initialPanX + (clientX - state.dragStartX) / activeW;
+            let nextPanY = state.initialPanY + (clientY - state.dragStartY) / activeH;
+
+            // Smart Center Snap (magnet halus saat mendekati tengah X=0 atau Y=0)
+            const snapThreshold = 0.022;
+            if (state.snapToCenter && Math.abs(nextPanX) < snapThreshold) {
+                nextPanX = 0;
+                state.isSnappedX = true;
+            } else {
+                state.isSnappedX = false;
+            }
+
+            if (state.snapToCenter && Math.abs(nextPanY) < snapThreshold) {
+                nextPanY = 0;
+                state.isSnappedY = true;
+            } else {
+                state.isSnappedY = false;
+            }
+
+            activeLayer.panX = nextPanX;
+            activeLayer.panY = nextPanY;
+
+            syncControlsToActiveLayer();
+            renderPreview();
+        }
+
+        function endCanvasInteraction() {
+            if (!state.isDragging) return;
+            state.isDragging = false;
+            state.isSnappedX = false;
+            state.isSnappedY = false;
+            renderLayerList();
+            renderPreview();
+        }
+
+        els.canvas.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            startCanvasInteraction(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => moveCanvasInteraction(e.clientX, e.clientY));
+        window.addEventListener('mouseup', endCanvasInteraction);
+
+        // Scroll Wheel di atas kanvas untuk Zoom layer aktif
+        els.canvas.addEventListener('wheel', (e) => {
+            const activeLayer = getActiveLayer();
+            if (!activeLayer) return;
+            e.preventDefault();
+            const zoomStep = e.deltaY < 0 ? 0.08 : -0.08;
+            activeLayer.zoom = Math.min(4, Math.max(0.1, +(activeLayer.zoom + zoomStep).toFixed(2)));
+            syncControlsToActiveLayer();
+            renderLayerList();
+            renderPreview();
+        }, { passive: false });
+
+        // Touch Events untuk Mobile/Tablet (Pan & Pinch-to-Zoom)
+        els.canvas.addEventListener('touchstart', (e) => {
+            if (state.layers.length === 0) return;
+            if (e.touches.length === 1) {
+                startCanvasInteraction(e.touches[0].clientX, e.touches[0].clientY);
+            } else if (e.touches.length === 2) {
+                state.isDragging = false;
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                state.lastTouchDist = Math.hypot(dx, dy);
+            }
+        }, { passive: true });
+
+        els.canvas.addEventListener('touchmove', (e) => {
+            const activeLayer = getActiveLayer();
+            if (!activeLayer) return;
+            if (e.touches.length === 1 && state.isDragging) {
+                e.preventDefault();
+                moveCanvasInteraction(e.touches[0].clientX, e.touches[0].clientY);
+            } else if (e.touches.length === 2 && state.lastTouchDist) {
+                e.preventDefault();
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const dist = Math.hypot(dx, dy);
+                const scaleFactor = dist / state.lastTouchDist;
+                activeLayer.zoom = Math.min(4, Math.max(0.1, +(activeLayer.zoom * scaleFactor).toFixed(2)));
+                state.lastTouchDist = dist;
+                syncControlsToActiveLayer();
+                renderPreview();
+            }
+        }, { passive: false });
+
+        els.canvas.addEventListener('touchend', () => {
+            endCanvasInteraction();
+            state.lastTouchDist = null;
+        });
+
+        // Keyboard Arrow Keys untuk menggeser layer aktif secara presisi
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+            const activeLayer = getActiveLayer();
+            if (!activeLayer) return;
+
+            const step = e.shiftKey ? 0.05 : 0.01;
+            let moved = false;
+            if (e.key === 'ArrowLeft') { activeLayer.panX -= step; moved = true; }
+            else if (e.key === 'ArrowRight') { activeLayer.panX += step; moved = true; }
+            else if (e.key === 'ArrowUp') { activeLayer.panY -= step; moved = true; }
+            else if (e.key === 'ArrowDown') { activeLayer.panY += step; moved = true; }
+
+            if (moved) {
+                e.preventDefault();
+                syncControlsToActiveLayer();
+                renderPreview();
+            }
+        });
+
+        // 5. Kontrol Slider & Input Zoom Per Layer
+        els.sliderZoom.addEventListener('input', (e) => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.zoom = parseFloat(e.target.value);
+            els.inputZoomPct.value = Math.round(layer.zoom * 100);
+            renderLayerList();
+            renderPreview();
+        });
+
+        els.inputZoomPct.addEventListener('change', (e) => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            const pct = Math.min(400, Math.max(10, parseInt(e.target.value, 10) || 100));
+            layer.zoom = +(pct / 100).toFixed(2);
+            syncControlsToActiveLayer();
+            renderLayerList();
+            renderPreview();
+        });
+
+        els.btnZoomIn.addEventListener('click', () => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.zoom = Math.min(4, +(layer.zoom + 0.15).toFixed(2));
+            syncControlsToActiveLayer();
+            renderLayerList();
+            renderPreview();
+        });
+
+        els.btnZoomOut.addEventListener('click', () => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.zoom = Math.max(0.1, +(layer.zoom - 0.15).toFixed(2));
+            syncControlsToActiveLayer();
+            renderLayerList();
+            renderPreview();
+        });
+
+        // 6. Kontrol Posisi (Pan X/Y), Rotasi & Flip Per Layer
+        function centerActiveLayer() {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.panX = 0;
+            layer.panY = 0;
+            syncControlsToActiveLayer();
+            renderPreview();
+        }
+
+        function resetActiveLayerTransform() {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.zoom = 1;
+            layer.panX = 0;
+            layer.panY = 0;
+            layer.rotation = 0;
+            layer.flipH = false;
+            layer.flipV = false;
+            syncControlsToActiveLayer();
+            renderLayerList();
+            renderPreview();
+        }
+
+        els.btnCenterImage.addEventListener('click', centerActiveLayer);
+        els.btnCenterPanel.addEventListener('click', centerActiveLayer);
+        els.btnFitImage.addEventListener('click', resetActiveLayerTransform);
+        els.btnResetTransform.addEventListener('click', resetActiveLayerTransform);
+
+        els.sliderPanX.addEventListener('input', (e) => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            const val = parseInt(e.target.value, 10);
+            layer.panX = val / 100;
+            els.valPanX.textContent = `${val}%`;
+            renderPreview();
+        });
+
+        els.sliderPanY.addEventListener('input', (e) => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            const val = parseInt(e.target.value, 10);
+            layer.panY = val / 100;
+            els.valPanY.textContent = `${val}%`;
+            renderPreview();
+        });
+
+        els.sliderRotation.addEventListener('input', (e) => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.rotation = parseInt(e.target.value, 10);
+            els.valRotation.textContent = `${layer.rotation}°`;
+            renderLayerList();
+            renderPreview();
+        });
+
+        els.btnResetRotation.addEventListener('click', () => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.rotation = 0;
+            syncControlsToActiveLayer();
+            renderLayerList();
+            renderPreview();
+        });
+
+        els.anglePresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const layer = getActiveLayer();
+                if (!layer) return;
+                layer.rotation = parseInt(btn.dataset.angle, 10);
+                syncControlsToActiveLayer();
+                renderLayerList();
+                renderPreview();
+            });
+        });
+
+        els.btnRotate90.addEventListener('click', () => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            let nextAngle = layer.rotation + 90;
+            if (nextAngle > 180) nextAngle -= 360;
+            layer.rotation = nextAngle;
+            syncControlsToActiveLayer();
+            renderLayerList();
+            renderPreview();
+        });
+
+        els.btnFlipH.addEventListener('click', () => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.flipH = !layer.flipH;
+            syncControlsToActiveLayer();
+            renderPreview();
+        });
+
+        els.btnFlipV.addEventListener('click', () => {
+            const layer = getActiveLayer();
+            if (!layer) return;
+            layer.flipV = !layer.flipV;
+            syncControlsToActiveLayer();
+            renderPreview();
+        });
+
+        // 7. Toolbar Grid, Snap & Reset Kanvas
+        els.btnToggleGrid.addEventListener('click', () => {
+            state.showGrid = !state.showGrid;
+            els.btnToggleGrid.classList.toggle('text-indigo-400', state.showGrid);
+            els.btnToggleGrid.classList.toggle('text-gray-500', !state.showGrid);
+            renderPreview();
+        });
+
+        els.btnToggleSnap.addEventListener('click', () => {
+            state.snapToCenter = !state.snapToCenter;
+            els.btnToggleSnap.classList.toggle('text-indigo-400', state.snapToCenter);
+            els.btnToggleSnap.classList.toggle('text-gray-500', !state.snapToCenter);
+            showToast(state.snapToCenter ? 'Magnet Tengah (Snap) Aktif' : 'Magnet Tengah Nonaktif');
+        });
+
+        els.btnResetCanvas.addEventListener('click', () => {
+            state.layers = [];
+            state.activeLayerId = null;
+            updateWorkspaceVisibility();
+            renderLayerList();
+            showToast('Semua layer telah dibersihkan');
+        });
+
+        // 8. Pengaturan Kanvas Global (Rasio 1:1 / 4:5, Padding & Radius)
+        els.ratioBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selectedRatio = btn.dataset.ratio;
+                if (state.aspectRatio === selectedRatio) return;
+
+                state.aspectRatio = selectedRatio;
+                els.ratioBtns.forEach(b => {
+                    b.classList.remove('active', 'border-indigo-500', 'bg-indigo-500/15', 'text-white');
+                    b.classList.add('border-studio-border', 'bg-studio-bg/60', 'text-gray-300');
+                });
+                btn.classList.add('active', 'border-indigo-500', 'bg-indigo-500/15', 'text-white');
+                btn.classList.remove('border-studio-border', 'bg-studio-bg/60', 'text-gray-300');
+
+                resizePreviewCanvas();
+            });
+        });
+
+        els.sliderPadding.addEventListener('input', (e) => {
+            state.padding = parseInt(e.target.value, 10);
+            els.valPadding.textContent = `${state.padding}%`;
+            renderPreview();
+        });
+
+        els.btnResetPadding.addEventListener('click', () => {
+            state.padding = 0;
+            els.sliderPadding.value = 0;
+            els.valPadding.textContent = '0%';
+            renderPreview();
+        });
+
+        els.chkPaddingGuide.addEventListener('change', (e) => {
+            state.showPaddingGuide = e.target.checked;
+            renderPreview();
+        });
+
+        els.sliderRadius.addEventListener('input', (e) => {
+            state.radius = parseInt(e.target.value, 10);
+            els.valRadius.textContent = `${state.radius}%`;
+            renderPreview();
+        });
+
+        els.btnResetRadius.addEventListener('click', () => {
+            state.radius = 0;
+            els.sliderRadius.value = 0;
+            els.valRadius.textContent = '0%';
+            renderPreview();
+        });
+
+        // 9. Warna Latar Belakang (Preset, Color Picker & HEX Input)
+        els.bgPresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setBackgroundColor(btn.dataset.bg);
+            });
+        });
+
+        els.inputColorPicker.addEventListener('input', (e) => {
+            const hex = e.target.value.toUpperCase();
+            els.inputHexCode.value = hex.replace('#', '');
+            setBackgroundColor(hex);
+        });
+
+        function applyCustomHexInput() {
+            let raw = els.inputHexCode.value.trim().replace(/[^0-9a-fA-F]/g, '');
+            if (raw.length === 3) {
+                raw = raw.split('').map(c => c + c).join('');
+            }
+            if (raw.length === 6) {
+                const fullHex = `#${raw.toUpperCase()}`;
+                els.inputColorPicker.value = fullHex;
+                els.inputHexCode.value = raw.toUpperCase();
+                setBackgroundColor(fullHex);
+            } else {
+                showToast('Masukkan 6 digit kode warna HEX yang valid.', 'error');
+            }
+        }
+
+        els.btnApplyHex.addEventListener('click', applyCustomHexInput);
+        els.inputHexCode.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') applyCustomHexInput();
+        });
+
+        // 10. Pengaturan Ekspor & Clipboard
+        els.selectResolution.addEventListener('change', (e) => {
+            state.resolution = parseInt(e.target.value, 10);
+            updateStatusBadge();
+        });
+
+        els.selectFormat.addEventListener('change', (e) => {
+            state.format = e.target.value;
+            updateJpgWarning();
+        });
+
+        els.sliderQuality.addEventListener('input', (e) => {
+            const pct = parseInt(e.target.value, 10);
+            state.quality = pct / 100;
+            els.valQuality.textContent = `${pct}%`;
+        });
+
+        els.btnDownload.addEventListener('click', exportAndDownload);
+        els.btnCopyClipboard.addEventListener('click', copyCanvasToClipboard);
+
+        // Responsif saat ukuran jendela browser berubah
+        window.addEventListener('resize', resizePreviewCanvas);
+
+        // Inisialisasi awal UI
+        updateStatusBadge();
+        updateWorkspaceVisibility();
+    </script>
+</body>
+</html>
